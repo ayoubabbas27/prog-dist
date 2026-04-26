@@ -1,0 +1,84 @@
+# Local orchestration of the whole microservices stack.
+# Run: docker compose up --build
+# Then open http://localhost:8080
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: conference_booking
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  auth-service:
+    build: ./backend-app
+    environment:
+      SERVICE_NAME: auth
+      DEBUG: "True"
+      SECRET_KEY: dev-secret
+      JWT_SIGNING_KEY: shared-jwt-key-change-me
+      DB_ENGINE: postgres
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: conference_booking
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      ALLOWED_HOSTS: "*"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "8000"
+
+  events-service:
+    build: ./backend-app
+    environment:
+      SERVICE_NAME: events
+      DEBUG: "True"
+      SECRET_KEY: dev-secret
+      JWT_SIGNING_KEY: shared-jwt-key-change-me
+      DB_ENGINE: postgres
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: conference_booking
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      ALLOWED_HOSTS: "*"
+      RUN_MIGRATIONS: "0"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_started
+    expose:
+      - "8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api
+    expose:
+      - "80"
+
+  gateway:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - auth-service
+      - events-service
+      - frontend
+
+volumes:
+  pgdata:

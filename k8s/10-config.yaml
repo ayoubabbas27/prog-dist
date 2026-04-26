@@ -1,0 +1,28 @@
+# Shared configuration consumed by both backend services.
+# Non-secret values go in the ConfigMap, secrets go in the Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: conference
+data:
+  DEBUG: "False"
+  ALLOWED_HOSTS: "*"
+  DB_ENGINE: postgres
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: conference_booking
+  CORS_ALLOWED_ORIGINS: "http://localhost,http://conference.local"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: backend-secrets
+  namespace: conference
+type: Opaque
+stringData:
+  # In a real deployment, generate strong values and inject from a secret store.
+  SECRET_KEY: "change-me-django-secret"
+  JWT_SIGNING_KEY: "change-me-shared-jwt-key"
+  DB_USER: postgres
+  DB_PASSWORD: postgres

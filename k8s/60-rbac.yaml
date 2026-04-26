@@ -1,0 +1,35 @@
+# Minimal RBAC for the backend pods.
+# A dedicated ServiceAccount avoids using the default one and grants only
+# the read-only access the pods need to inspect their own ConfigMaps/Secrets.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backend-sa
+  namespace: conference
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backend-role
+  namespace: conference
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backend-rolebinding
+  namespace: conference
+subjects:
+  - kind: ServiceAccount
+    name: backend-sa
+    namespace: conference
+roleRef:
+  kind: Role
+  name: backend-role
+  apiGroup: rbac.authorization.k8s.io
